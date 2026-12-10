@@ -9,8 +9,8 @@
 - 사이트 안 주소는 `.html` 없이 쓴다(`/showcases/ces-quiz`). Cloudflare Pages가 `.html` 주소를 확장자 없는 주소로 한 번 더 넘기기 때문이다.
 - 사이트 문구(제목·소개·404·바닥글)는 `hugo.toml`의 `[params]`에 있다. `[대괄호]`는 형광펜이 된다. 템플릿에 문구를 쓰지 않는다.
 - 공개하지 않는 것(고객사 작업, 미공개·죽은 앱)은 넣지 않는다. 애매하면 사용자에게 묻는다.
-- 미리 보기: `hugo server` → <http://localhost:1313/>. 주소 넘기기(`static/_redirects`)까지 보려면 `hugo --gc --minify` 뒤 `wrangler pages dev public`.
-- 배포: `main`에 push하면 GitHub Actions가 Cloudflare Pages 프로젝트 `seolcoding-apps`로 올린다. push 전에 사용자 승인을 받는다.
+- 미리 보기: `hugo server` 또는 `npx cf dev`(처음에는 `npm install`). 주소 넘기기(`static/_redirects`)까지 보려면 `hugo --gc --minify` 뒤 `npx wrangler dev --assets public`.
+- 배포: `main`에 push하면 GitHub Actions가 Cloudflare Workers(`seolcoding-apps`)로 올린다. push 전에 사용자 승인을 받는다.
 
 ## 들어 있는 것
 
