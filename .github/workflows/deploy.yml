@@ -48,17 +48,15 @@ jobs:
       - name: Install cf dependencies
         run: npm install
 
-      - name: Build Cloudflare Worker
-        env:
-          HUGO_ENVIRONMENT: production
-        run: npx cf build
-
       - name: Dry-run Cloudflare deploy
-        run: npx cf deploy --prebuilt --dry-run
+        # cf build는 hugo를 --minify 없이 다시 실행해 축소된 public/을 덮어쓰므로 ./public을 직접 넘긴다
+        run: |
+          npx cf deploy ./public --dry-run
+          npx cf workers triggers deploy --prebuilt --dry-run
 
       - name: Deploy to Cloudflare Workers
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        run: npx cf deploy --prebuilt
+        run: npx cf deploy ./public
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
