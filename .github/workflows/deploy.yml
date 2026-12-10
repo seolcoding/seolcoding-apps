@@ -1,7 +1,8 @@
-# main에 push하면 Hugo로 빌드해 Cloudflare Pages(seolcoding-apps)에 올린다
-name: Deploy apps to Cloudflare Pages
+# PR에서는 dry-run으로 검증하고, main에 push하면 Hugo로 빌드해 Cloudflare Workers(seolcoding-apps)에 올린다
+name: Deploy apps to Cloudflare Workers
 
 on:
+  pull_request:
   push:
     branches: ["main"]
   workflow_dispatch:
@@ -11,7 +12,7 @@ permissions:
   deployments: write
 
 concurrency:
-  group: "pages"
+  group: "workers-apps-${{ github.ref }}"
   cancel-in-progress: false
 
 jobs:
@@ -19,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HUGO_VERSION: 0.155.3
+      CF_SEND_TELEMETRY: "false"
     steps:
       - name: Install Hugo CLI
         run: |
@@ -27,6 +29,11 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: Build with Hugo
         env:
@@ -38,9 +45,20 @@ jobs:
         run: |
           if grep -rEq 'sk-(or-v1-|ant-)?[A-Za-z0-9_-]{20,}' public; then echo "✖ API 키가 배포 파일에 들어감 | VITE_ 환경 변수나 커밋된 빌드본 | 키를 빼고 다시 빌드"; exit 1; fi
 
-      - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy public --project-name=seolcoding-apps --branch=main --commit-dirty=true
+      - name: Install cf dependencies
+        run: npm install
+
+      - name: Build Cloudflare Worker
+        env:
+          HUGO_ENVIRONMENT: production
+        run: npx cf build
+
+      - name: Dry-run Cloudflare deploy
+        run: npx cf deploy --prebuilt --dry-run
+
+      - name: Deploy to Cloudflare Workers
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: npx cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
